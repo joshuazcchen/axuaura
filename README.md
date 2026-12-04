@@ -2,7 +2,9 @@
 
 A Discord bot written entirely in C++ using the [D++ library](https://dpp.dev/).
 
-Originally designed for the fan community of @axuaxi on Instagram, currently being optimized for cross server compatibility (approx 80% done).
+Originally designed for the fan community of @axuaxi on Instagram, previously being optimized for cross server compatibility (approx 80% done). 
+
+This project is currently on hiatus.
 
 > **Note on Self Hosting:** No support is offered for self hosting at this time. A public version will be released once full feature parity is achieved.
 
