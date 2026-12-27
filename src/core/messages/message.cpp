@@ -40,6 +40,21 @@ namespace message {
 		std::uniform_int_distribution<> drop_dis(1, 1000);
 		if (drop_dis(gen) == 1) do_item_drop(bot, g_id, u_id, event.msg.channel_id);
 
+		for (const auto& attachment : event.msg.attachments) {
+			if (attachment.filename.size() >= 4) {
+				auto ext = attachment.filename.substr(attachment.filename.size() - 4);
+				std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+				if ((ext == ".gif" || ext == ".png" || ext == ".jpg")) {
+					bool fail = (attachment.width == 0 || attachment.height == 0);
+					if (fail) {
+						do_aura_loss(bot, g_id, u_id, event.msg.channel_id, event.msg.id,
+									 event.msg.channel_id == conf.non_eng_ch);
+						return;
+					}
+				}
+			}
+		}
+
 		static const std::regex url_r(R"(https?://[^\s]+)");
 		std::smatch match;
 		std::string content = event.msg.content;
@@ -53,21 +68,6 @@ namespace message {
 		for (const auto& p : config::RELIABLE_PROVIDERS)
 			if (url.find(p) != std::string::npos) is_reliable = true;
 		if (!is_reliable || content.find("<" + url + ">") != std::string::npos) return;
-
-		for (const auto& attachment : event.msg.attachments) {
-			if (attachment.filename.size() >= 4) {
-				auto ext = attachment.filename.substr(attachment.filename.size() - 1);
-				std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
-				if ((ext == ".gif" || ext == ".png" || ext == ".jpg")) {
-					bool fail = (attachment.width == 0 || attachment.height == 0);
-					if (fail) {
-						do_aura_loss(bot, g_id, u_id, event.msg.channel_id, event.msg.id,
-									 event.msg.channel_id == conf.non_eng_ch);
-						return;
-					}
-				}
-			}
-		}
 
 		if (!(perm & dpp::p_embed_links)) {
 			bot.channel_typing(event.msg.channel_id);
