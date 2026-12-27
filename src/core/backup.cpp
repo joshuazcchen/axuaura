@@ -3,12 +3,16 @@
 
 #include "backup.h"
 
+#include <sqlite3.h>
+
+#include <algorithm>
 #include <cstdlib>
 #include <ctime>
 #include <filesystem>
 #include <iostream>
 #include <regex>
 #include <string>
+#include <vector>
 
 namespace backup {
 
@@ -33,6 +37,27 @@ namespace backup {
 		return buf;
 	}
 
+	static bool snapshot(const std::string& src, const std::string& dst) {
+		sqlite3* from = nullptr;
+		sqlite3* to = nullptr;
+		bool ok = false;
+
+		if (sqlite3_open_v2(src.c_str(), &from, SQLITE_OPEN_READONLY, nullptr) == SQLITE_OK &&
+			sqlite3_open(dst.c_str(), &to) == SQLITE_OK) {
+			sqlite3_busy_timeout(from, 5000);
+			sqlite3_backup* job = sqlite3_backup_init(to, "main", from, "main");
+			if (job) {
+				int rc = sqlite3_backup_step(job, -1);
+				ok = sqlite3_backup_finish(job) == SQLITE_OK && rc == SQLITE_DONE;
+			}
+			if (!ok) std::cerr << "backup failed: " << sqlite3_errmsg(to) << std::endl;
+		}
+
+		sqlite3_close(from);
+		sqlite3_close(to);
+		return ok;
+	}
+
 	void do_backup() {
 		namespace fs = std::filesystem;
 
@@ -50,8 +75,16 @@ namespace backup {
 
 		if (fs::exists(dst)) return;
 
+		fs::path tmp = dst;
+		tmp += ".tmp";
+
 		try {
-			fs::copy_file(src, dst, fs::copy_options::overwrite_existing);
+			fs::remove(tmp);
+			if (!snapshot(src, tmp.string())) {
+				fs::remove(tmp);
+				return;
+			}
+			fs::rename(tmp, dst);
 			std::cout << "backup wrote: " << dst << std::endl;
 		} catch (const std::exception& e) {
 			std::cerr << "backup failed: " << e.what() << std::endl;
