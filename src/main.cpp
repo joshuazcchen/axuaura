@@ -15,6 +15,7 @@
 #include "config.h"
 #include "db.h"
 #include "dotenv.h"
+#include "env.h"
 #include "events.h"
 #include "roles.h"
 
@@ -27,7 +28,10 @@ int main(int argc, char** argv) {
 	Magick::ResourceLimits::map(50 * 1024 * 1024);
 	Magick::InitializeMagick(*argv);
 
-	if (!token) { exit(1); }
+	if (!token || !*token) {
+		std::cerr << "BOT_TOKEN is not set" << std::endl;
+		return 1;
+	}
 
 	commands::diagnostics_set_boot();
 	db::init();
@@ -36,7 +40,7 @@ int main(int argc, char** argv) {
 	bot.on_log(dpp::utility::cout_logger());
 
 	bot.on_ready([&bot](const dpp::ready_t& event) {
-		bot.set_presence(dpp::presence(dpp::ps_online, dpp::at_game, "ponderin"));
+		bot.set_presence(dpp::presence(dpp::ps_online, dpp::at_game, env::env_str("BOT_STATUS", "ponderin")));
 		commands::register_all(bot);
 		config::config_load();
 

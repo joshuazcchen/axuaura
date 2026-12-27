@@ -3,10 +3,12 @@
 
 #include "xp.h"
 
+#include <algorithm>
 #include <ctime>
 #include <nlohmann/json.hpp>
 #include <random>
 
+#include "config.h"
 #include "db.h"
 #include "utils.h"
 
@@ -53,15 +55,17 @@ namespace xp {
 			  dpp::snowflake announce_channel) {
 		long time_now = std::time(nullptr);
 		long time_prev = db::xp_time_get(guild_id, user_id);
-		int cooldown = db::get_setting_int(guild_id, "xp_cooldown", 60);
+		// /settings values (XP_MIN etc.) are in the guild config; lowercase keys still override them
+		const auto& conf = config::get_config(guild_id);
+		int cooldown = db::get_setting_int(guild_id, "xp_cooldown", conf.xp_cooldown);
 
 		if (time_now - time_prev < cooldown) { return -1; }
 
-		int xp_min = db::get_setting_int(guild_id, "xp_min", 15);
-		int xp_max = db::get_setting_int(guild_id, "xp_max", 30);
+		int xp_min = db::get_setting_int(guild_id, "xp_min", conf.xp_min);
+		int xp_max = db::get_setting_int(guild_id, "xp_max", conf.xp_max);
 
 		thread_local std::philox4x32 gen(std::random_device{}());
-		std::uniform_int_distribution<> dis(xp_min, xp_max);
+		std::uniform_int_distribution<> dis(xp_min, std::max(xp_min, xp_max));
 		double xp_mult = utils::get_xpboost(guild_id, user_id);
 
 		int xp_del = (int)(dis(gen) * xp_mult);
