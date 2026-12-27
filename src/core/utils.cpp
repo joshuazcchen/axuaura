@@ -12,7 +12,7 @@ namespace utils {
 
 	double get_xpboost(dpp::snowflake guild_id, dpp::snowflake user_id) {
 		double xp_mult = db::inv_xp_mult(guild_id, user_id);
-		xp_mult += db::gb_get(user_id);
+		xp_mult += db::gb_get(user_id) - 1.0;
 
 		std::string roles_json_str = db::get_setting_str(guild_id, "boost_roles", "{}");
 		try {
