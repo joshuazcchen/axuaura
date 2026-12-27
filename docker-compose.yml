@@ -1,0 +1,16 @@
+services:
+  bot:
+    image: ghcr.io/joshuazcchen/axuaura:latest
+    environment:
+      BOT_TOKEN: ""
+      DATABASE_PATH: /data/database.sqlite
+      BOT_STATUS: "ponderin"
+      TZ: "UTC"
+      BACKUP_DAYS: "3"
+    volumes:
+      - axuaura-data:/data
+    restart: unless-stopped
+
+volumes:
+  axuaura-data:
+

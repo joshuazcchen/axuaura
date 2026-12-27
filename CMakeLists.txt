@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.15)
+cmake_minimum_required(VERSION 4.2.3...4.5.2)
 
 project("AxuaxiServerBot")
 
@@ -44,4 +44,5 @@ enable_testing()
 add_executable(axuaura_tests tests/test_main.cpp)
 target_include_directories(axuaura_tests PRIVATE ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/tests)
 target_link_libraries(axuaura_tests PRIVATE SQLite::SQLite3)
+target_compile_features(axuaxibot PRIVATE cxx_std_26)
 add_test(NAME unit_tests COMMAND axuaura_tests)
