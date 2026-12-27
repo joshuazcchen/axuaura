@@ -47,7 +47,10 @@ namespace commands {
 			}
 
 			int aura = db::get_aura(event.command.guild_id, event.command.get_issuing_user().id);
-			if (aura < amt) { event.reply(dpp::message("too broke for this").set_flags(dpp::m_ephemeral)); }
+			if (aura < amt) {
+				event.reply(dpp::message("too broke for this").set_flags(dpp::m_ephemeral));
+				return;
+			}
 			db::rmv_aura(event.command.guild_id, event.command.get_issuing_user().id, amt);
 			db::p_place_bet(p_id, event.command.get_issuing_user().id, side, amt);
 			event.reply(
