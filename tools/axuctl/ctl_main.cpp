@@ -40,9 +40,6 @@ void usage() {
 			  << "axuctl bg global set <user_id> <bg_name> <artist> <invert(0|1)>\n"
 			  << "axuctl bg global clear <user_id>\n"
 			  << "axuctl bg global info <user_id>\n"
-			  << "axuctl bg server set <guild_id> <user_id> <bg_name> <artist> <invert(0|1)>\n"
-			  << "axuctl bg server clear <guild_id> <user_id>\n"
-			  << "axuctl bg server info <guild_id> <user_id>\n"
 			  << "axuctl guild set <guild_id> <key> <value>\n"
 			  << "axuctl guild get <guild_id> <key>\n"
 			  << "axuctl guild list <guild_id>\n";

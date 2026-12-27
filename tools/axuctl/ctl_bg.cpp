@@ -78,48 +78,6 @@ int cmd_bg(int argc, char* argv[]) {
 			if (!found) std::cout << "no global bg for " << uid << "\n";
 			return 0;
 		}
-
-	} else if (scope == "server") {
-		if (argc < 6) {
-			usage();
-			return 1;
-		}
-		std::string gid = argv[4];
-		std::string uid = argv[5];
-		std::string bg_key = "bg_override_" + uid;
-		std::string art_key = "bg_artist_" + uid;
-		std::string inv_key = "bg_invert_" + uid;
-
-		if (action == "set") {
-			if (argc < 9) {
-				usage();
-				return 1;
-			}
-			std::string invert = (std::string(argv[8]) == "0") ? "false" : "true";
-			setting_set(gid.c_str(), bg_key.c_str(), argv[6]);
-			setting_set(gid.c_str(), art_key.c_str(), argv[7]);
-			setting_set(gid.c_str(), inv_key.c_str(), invert.c_str());
-			std::cout << "set server bg for " << uid << " in guild " << gid << "\n"
-					  << "bg: " << argv[6] << "\nartist: " << argv[7] << "\ninvert: " << invert << "\n";
-			return 0;
-
-		} else if (action == "clear") {
-			setting_set(gid.c_str(), bg_key.c_str(), "");
-			setting_set(gid.c_str(), art_key.c_str(), "");
-			setting_set(gid.c_str(), inv_key.c_str(), "false");
-			std::cout << "cleared server bg for " << uid << " in guild " << gid << "\n";
-			return 0;
-
-		} else if (action == "info") {
-			std::string bg = setting_get(gid.c_str(), bg_key.c_str());
-			std::string art = setting_get(gid.c_str(), art_key.c_str());
-			std::string inv = setting_get(gid.c_str(), inv_key.c_str());
-			if (bg.empty())
-				std::cout << "no server bg for " << uid << " in guild " << gid << "\n";
-			else
-				std::cout << "bg: " << bg << "\nartist: " << art << "\ninvert: " << inv << "\n";
-			return 0;
-		}
 	}
 
 	usage();
