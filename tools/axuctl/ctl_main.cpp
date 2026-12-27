@@ -24,7 +24,7 @@ void db_open() {
 				 "CREATE TABLE IF NOT EXISTS user_badges ("
 				 "user_id TEXT NOT NULL, badge_id TEXT NOT NULL, granted_at INTEGER NOT NULL, "
 				 "PRIMARY KEY (user_id, badge_id));"
-				 "CREATE TABLE IF NOT EXISTS gb_boosts ("
+				 "CREATE TABLE IF NOT EXISTS global_boosts ("
 				 "user_id TEXT PRIMARY KEY, mult REAL NOT NULL, expires INTEGER NOT NULL);",
 				 nullptr, nullptr, nullptr);
 }

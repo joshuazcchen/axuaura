@@ -36,7 +36,7 @@ int cmd_xpboost(int argc, char* argv[]) {
 		int hours = (argc >= 6) ? std::stoi(argv[5]) : 0;
 		long expires = (hours <= 0) ? 0 : std::time(nullptr) + hours * 3600;
 
-		const char* sql = "INSERT INTO gb_boosts (user_id, mult, expires) VALUES (?, ?, ?) "
+		const char* sql = "INSERT INTO global_boosts (user_id, mult, expires) VALUES (?, ?, ?) "
 						  "ON CONFLICT(user_id) DO UPDATE SET mult = ?, expires = ?;";
 		sqlite3_stmt* s;
 		if (sqlite3_prepare_v2(db, sql, -1, &s, nullptr) == SQLITE_OK) {
@@ -56,12 +56,12 @@ int cmd_xpboost(int argc, char* argv[]) {
 		return 0;
 
 	} else if (action == "clear") {
-		exec_sql("DELETE FROM gb_boosts WHERE user_id = ?;", uid.c_str());
+		exec_sql("DELETE FROM global_boosts WHERE user_id = ?;", uid.c_str());
 		std::cout << "cleared boost for " << uid << "\n";
 		return 0;
 
 	} else if (action == "info") {
-		const char* sql = "SELECT mult, expires FROM gb_boosts WHERE user_id = ? AND (expires = 0 OR expires > ?);";
+		const char* sql = "SELECT mult, expires FROM global_boosts WHERE user_id = ? AND (expires = 0 OR expires > ?);";
 		sqlite3_stmt* s;
 		if (sqlite3_prepare_v2(db, sql, -1, &s, nullptr) == SQLITE_OK) {
 			sqlite3_bind_text(s, 1, uid.c_str(), -1, SQLITE_TRANSIENT);
