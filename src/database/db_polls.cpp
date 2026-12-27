@@ -30,12 +30,13 @@ namespace db {
 		return list;
 	}
 
-	Poll p_get_poll(int p_id) {
-		const char* sql = "SELECT p_id, title, ops FROM polls WHERE p_id = ?;";
+	Poll p_get_poll(dpp::snowflake guild_id, int p_id) {
+		const char* sql = "SELECT p_id, title, ops FROM polls WHERE p_id = ? AND guild_id = ?;";
 		sqlite3_stmt* stmt;
 		Poll p = {-1, "", ""};
 		if (sqlite3_prepare_v2(db_ptr, sql, -1, &stmt, nullptr) == SQLITE_OK) {
 			sqlite3_bind_int(stmt, 1, p_id);
+			sqlite3_bind_text(stmt, 2, std::to_string(guild_id).c_str(), -1, SQLITE_TRANSIENT);
 			if (sqlite3_step(stmt) == SQLITE_ROW) {
 				p.p_id = sqlite3_column_int(stmt, 0);
 				const char* title = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 1));
@@ -64,12 +65,13 @@ namespace db {
 		return id;
 	}
 
-	std::string p_get_poll_ops(int p_id) {
-		const char* sql = "SELECT ops FROM polls WHERE p_id = ? AND active = 1;";
+	std::string p_get_poll_ops(dpp::snowflake guild_id, int p_id) {
+		const char* sql = "SELECT ops FROM polls WHERE p_id = ? AND active = 1 AND guild_id = ?;";
 		sqlite3_stmt* stmt;
 		std::string ops = "";
 		if (sqlite3_prepare_v2(db_ptr, sql, -1, &stmt, nullptr) == SQLITE_OK) {
 			sqlite3_bind_int(stmt, 1, p_id);
+			sqlite3_bind_text(stmt, 2, std::to_string(guild_id).c_str(), -1, SQLITE_TRANSIENT);
 			if (sqlite3_step(stmt) == SQLITE_ROW) {
 				const unsigned char* text = sqlite3_column_text(stmt, 0);
 				if (text) { ops = reinterpret_cast<const char*>(text); }
@@ -79,12 +81,13 @@ namespace db {
 		return ops;
 	}
 
-	bool p_get_poll_end(int p_id) {
-		const char* sql = "SELECT active FROM polls WHERE p_id = ?;";
+	bool p_get_poll_end(dpp::snowflake guild_id, int p_id) {
+		const char* sql = "SELECT active FROM polls WHERE p_id = ? AND guild_id = ?;";
 		sqlite3_stmt* stmt;
 		bool active = false;
 		if (sqlite3_prepare_v2(db_ptr, sql, -1, &stmt, nullptr) == SQLITE_OK) {
 			sqlite3_bind_int(stmt, 1, p_id);
+			sqlite3_bind_text(stmt, 2, std::to_string(guild_id).c_str(), -1, SQLITE_TRANSIENT);
 			if (sqlite3_step(stmt) == SQLITE_ROW) { active = (sqlite3_column_int(stmt, 0) == 1); }
 		}
 		sqlite3_finalize(stmt);

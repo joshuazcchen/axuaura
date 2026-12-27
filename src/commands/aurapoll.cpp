@@ -36,7 +36,11 @@ namespace commands {
 				return;
 			}
 
-			std::string ops = db::p_get_poll_ops(p_id);
+			std::string ops = db::p_get_poll_ops(event.command.guild_id, p_id);
+			if (ops.empty()) {
+				event.reply(dpp::message("poll dne").set_flags(dpp::m_ephemeral));
+				return;
+			}
 			if (ops.find(side) == std::string::npos) {
 				event.reply(dpp::message("not valid: " + ops).set_flags(dpp::m_ephemeral));
 				return;
@@ -56,7 +60,7 @@ namespace commands {
 
 			if (specific) {
 				int64_t p_id = std::get<int64_t>(p_id_p);
-				db::Poll p = db::p_get_poll((int)p_id);
+				db::Poll p = db::p_get_poll(event.command.guild_id, (int)p_id);
 				if (p.p_id != -1) polls.push_back(p);
 			} else {
 				polls = db::p_get_polls(event.command.guild_id);
@@ -102,7 +106,7 @@ namespace commands {
 			int64_t p_id = std::get<int64_t>(event.get_parameter("id"));
 			std::string win = std::get<std::string>(event.get_parameter("winner"));
 
-			if (!db::p_get_poll_end(p_id)) {
+			if (!db::p_get_poll_end(event.command.guild_id, p_id)) {
 				event.reply(dpp::message("poll dne").set_flags(dpp::m_ephemeral));
 				return;
 			}

@@ -7,12 +7,36 @@
 
 #include <nlohmann/json.hpp>
 
+#include <sstream>
+
 namespace commands {
+
+	static bool parse_ids(std::string in, char prefix, std::vector<dpp::snowflake>& out) {
+		std::replace(in.begin(), in.end(), ',', ' ');
+		std::stringstream ss(in);
+		std::string token;
+		while (ss >> token) {
+			if (token.size() > 3 && token[0] == '<' && token[1] == prefix && token.back() == '>') {
+				token = token.substr(2, token.size() - 3);
+				if (prefix == '@' && token[0] == '!') token.erase(0, 1);
+			}
+			if (token.empty() || token.size() > 20 || token.find_first_not_of("0123456789") != std::string::npos)
+				return false;
+			out.push_back(std::strtoull(token.c_str(), nullptr, 10));
+		}
+		return !out.empty();
+	}
+
+	static bool in_guild(dpp::snowflake channel_id, dpp::snowflake g_id) {
+		const dpp::channel* ch = dpp::find_channel(channel_id);
+		return ch && ch->guild_id == g_id;
+	}
 
 	dpp::slashcommand settings_def(dpp::cluster& bot) {
 		static const std::vector<std::string> setting_names = {
-			"aurachancegain", "aurapassiveamt", "auralbozoamt",	   "auralossamt", "auralosscd",	 "status",	   "XP_MIN",
-			"XP_MAX",		  "XP_COOLDOWN",	"levelup_channel", "sb_channel",  "sb_pos_cost", "sb_neg_cost"};
+			"aurachancegain",	"aurapassiveamt",  "auralbozoamt", "auralossamt", "auralosscd",
+			"allowed_channels", "specials",		   "non_eng_ch",   "XP_MIN",	  "XP_MAX",
+			"XP_COOLDOWN",		"levelup_channel", "sb_channel",   "sb_pos_cost", "sb_neg_cost"};
 
 		dpp::command_option setting_option(dpp::co_string, "setting", "which one", true);
 		for (const auto& name : setting_names) {
@@ -50,28 +74,51 @@ namespace commands {
 			std::string target_setting = std::get<std::string>(event.get_parameter("setting"));
 			auto val_param = event.get_parameter("value");
 			if (!std::holds_alternative<std::string>(val_param)) {
-				std::string cur = db::get_setting_str(g_id, target_setting, "not set");
+				const std::string key = target_setting == "levelup_channel" ? "lvl_ch" : target_setting;
+				std::string cur = db::get_setting_str(g_id, key, "not set");
 				event.reply(dpp::message(target_setting + " = `" + cur + "`").set_flags(dpp::m_ephemeral));
 				return;
 			}
 			std::string new_val = std::get<std::string>(val_param);
 
-			if (target_setting == "status") {
-				db::set_setting(g_id, "status", new_val);
-				bot.set_presence(dpp::presence(dpp::ps_online, dpp::at_game, new_val));
-			} else if (target_setting == "levelup_channel" || target_setting == "sb_channel") {
-				std::string clean = new_val;
-				if (clean.size() > 3 && clean[0] == '<' && clean[1] == '#' && clean.back() == '>')
-					clean = clean.substr(2, clean.size() - 3);
-				try {
-					dpp::snowflake ch_id = std::stoull(clean);
-					std::string db_key = (target_setting == "levelup_channel") ? "lvl_ch" : "sb_channel";
-					db::set_setting(g_id, db_key, std::to_string(ch_id));
-					if (target_setting == "levelup_channel") config::guild_configs[g_id].lvl_ch = ch_id;
-				} catch (...) {
-					event.reply(dpp::message("provide a valid channel ID or mention.").set_flags(dpp::m_ephemeral));
+			if (target_setting == "allowed_channels" || target_setting == "specials" ||
+				target_setting == "non_eng_ch" || target_setting == "levelup_channel" ||
+				target_setting == "sb_channel") {
+				const bool users = target_setting == "specials";
+				const bool list = users || target_setting == "allowed_channels";
+				std::vector<dpp::snowflake> ids;
+
+				bool ok = new_val == "none" || parse_ids(new_val, users ? '@' : '#', ids);
+				if (!list && ids.size() > 1) ok = false;
+				if (!users) {
+					for (auto id : ids)
+						if (!in_guild(id, g_id)) ok = false;
+				}
+				if (!ok) {
+					event.reply(dpp::message(users	? "provide user mentions or IDs, or none."
+											 : list ? "provide channels from this server, or none."
+													: "provide one channel from this server, or none.")
+									.set_flags(dpp::m_ephemeral));
 					return;
 				}
+
+				std::string stored;
+				for (auto id : ids)
+					stored += (stored.empty() ? "" : ",") + std::to_string(id);
+				if (!list && ids.empty()) stored = "0";
+				const dpp::snowflake first = ids.empty() ? dpp::snowflake(0) : ids.front();
+
+				auto& conf = config::guild_configs[g_id];
+				if (target_setting == "allowed_channels")
+					conf.allowed_channels = ids;
+				else if (users)
+					conf.specials = ids;
+				else if (target_setting == "non_eng_ch")
+					conf.non_eng_ch = first;
+				else if (target_setting == "levelup_channel")
+					conf.lvl_ch = first;
+
+				db::set_setting(g_id, target_setting == "levelup_channel" ? "lvl_ch" : target_setting, stored);
 			} else if (target_setting == "sb_pos_cost" || target_setting == "sb_neg_cost") {
 				try {
 					int cost = std::stoi(new_val);
@@ -94,6 +141,10 @@ namespace commands {
 						config::guild_configs[g_id].xp_max = rate;
 					else if (target_setting == "XP_COOLDOWN")
 						config::guild_configs[g_id].xp_cooldown = rate;
+					else if (target_setting == "aurachancegain")
+						config::guild_configs[g_id].aurachancegain = rate;
+					else if (target_setting == "aurapassiveamt")
+						config::guild_configs[g_id].aurapassiveamt = rate;
 				} catch (...) {
 					event.reply(dpp::message("invalid value, expected an int").set_flags(dpp::m_ephemeral));
 					return;

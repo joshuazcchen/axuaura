@@ -42,10 +42,10 @@ namespace db {
 	};
 
 	std::vector<Poll> p_get_polls(dpp::snowflake guild_id);
-	Poll p_get_poll(int p_id);
+	Poll p_get_poll(dpp::snowflake guild_id, int p_id);
 	int p_set_poll(dpp::snowflake guild_id, std::string title, std::string ops);
-	bool p_get_poll_end(int p_id);
-	std::string p_get_poll_ops(int p_id);
+	bool p_get_poll_end(dpp::snowflake guild_id, int p_id);
+	std::string p_get_poll_ops(dpp::snowflake guild_id, int p_id);
 	void p_place_bet(int p_id, dpp::snowflake u_id, std::string op, int amt);
 	long p_get_all_pot(int p_id);
 	long p_get_op_pot(int p_id, std::string op);
